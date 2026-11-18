@@ -36,12 +36,26 @@
 }
 
 @-moz-document domain(x.com), domain(twitter.com) {
-	/* Twitterの幅を広げる */
-	.r-rthrr5 {
-		width: 1150px !important; /* default: 990px */
-	}
-	.r-1ye8kvj {
-		max-width: 760px !important; /* default: 600px */
+	/* Twitterの幅を広げる
+	   2026-11: 旧 .r-rthrr5 / .r-1ye8kvj などのハッシュクラスは現行DOMに
+	   存在しないため、安定した role / data-testid セレクタに置き換え */
+	@media only screen and (min-width: 1000px) {
+		main[role="main"] {
+			align-items: center !important;
+			overflow-x: clip !important;
+		}
+		.r-113js5t {
+			width: 1150px !important;
+		}
+		[data-testid="primaryColumn"] {
+			width: 760px !important;
+			max-width: 760px !important;
+			margin: 0 auto !important;
+		}
+		[data-testid="primaryColumn"] > div > div:last-child,
+		[data-testid="primaryColumn"] > div > div:last-child div {
+			max-width: unset !important;
+		}
 	}
 
 	/* WCAG */
