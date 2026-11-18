@@ -15,8 +15,11 @@
 }
 
 @-moz-document domain("www.youtube.com") {
-	/* Shorts専用の棚 */
+	/* Shorts専用の棚
+	   2026-11: 棚が ytd-rich-section-renderer に包まれない配信があるため、
+	   is-shorts属性を持つ棚そのものを直接非表示にする */
 	ytd-reel-shelf-renderer,
+	ytd-rich-shelf-renderer[is-shorts],
 	ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
 	/* 一覧に混ざるShorts */
 	:is(
@@ -26,11 +29,15 @@
 		ytd-compact-video-renderer,
 		grid-shelf-view-model
 	):has(a[href^="/shorts/"]),
-	/* サイドバーのShorts */
-	:is(
-		ytd-guide-entry-renderer,
-		ytd-mini-guide-entry-renderer
-	):has(a[href^="/shorts"]) {
+	:is(ytd-rich-item-renderer, grid-shelf-view-model):has(
+		ytm-shorts-lockup-view-model,
+		ytm-shorts-lockup-view-model-v2
+	),
+	/* サイドバーのShorts（hrefを持たない配信があるためtitleでも判定） */
+	:is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):has(a[href^="/shorts"]),
+	ytd-guide-entry-renderer:has(#endpoint[title="ショート"]),
+	ytd-mini-guide-entry-renderer:has(#endpoint[title="ショート"]),
+	#endpoint[title="ショート"] {
 		display: none !important;
 	}
 }
