@@ -24,7 +24,7 @@ on:
         type: number
         default: 3
       auto-merge:
-        description: 'Enable auto-merge for the pull requests'
+        description: 'Merge the pull requests automatically after the build succeeds'
         required: false
         type: boolean
         default: true
@@ -86,5 +86,142 @@ jobs:
           ref: ${{ matrix.ref }}
           skip-delay: ${{ github.event.inputs.skip-delay == 'true' || matrix.skip_delay }}
           minimum-release-age-days: ${{ github.event.inputs.minimum-release-age-days || 3 }}
-          auto-merge: ${{ github.event.inputs.auto-merge != 'false' }}
           github-token: ${{ steps.bot.outputs.token }}
+
+  # Merging is deliberately kept out of the update action: enabling auto-merge at
+  # PR creation time would merge before CI runs (no status check is required by
+  # the protect_main ruleset). Wait for the build jobs instead.
+  merge:
+    needs: [discover, update]
+    if: >-
+      always() &&
+      needs.discover.result == 'success' &&
+      needs.discover.outputs.has-updates == 'true' &&
+      needs.update.result != 'cancelled' &&
+      github.event.inputs.auto-merge != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout repository (for local actions)
+        uses: actions/checkout@v5
+
+      - name: Set up git bot identity
+        id: bot
+        uses: ./.github/actions/setup-git-bot
+        with:
+          app-id: ${{ secrets.NIX_UPDATER_APP_ID }}
+          private-key: ${{ secrets.NIX_UPDATER_APP_PRIVATE_KEY }}
+
+      - name: Merge pull requests whose build succeeded
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          REPO: ${{ github.repository }}
+          MATRIX: ${{ needs.discover.outputs.matrix }}
+          REQUIRED_CHECKS: 'build build-darwin'
+          WAIT_SECONDS: '12600'
+          POLL_SECONDS: '60'
+        run: |
+          set -euo pipefail
+
+          # Print one of: missing | running | success | failed
+          state_of() {
+            jq -r --arg n "$2" '
+              [.check_runs[]? | select(.name == $n)]
+              | if length == 0 then "missing"
+                else (sort_by(.started_at // .created_at) | last)
+                  | (if .status != "completed" then "running"
+                     else ((.conclusion // "") as $c
+                           | if ($c == "success" or $c == "skipped" or $c == "neutral") then "success"
+                             elif ($c == "cancelled") then "running"
+                             else "failed"
+                             end)
+                     end)
+                end' <<<"$1"
+          }
+
+          deadline=$((SECONDS + WAIT_SECONDS))
+          merged=0
+          kept_open=0
+          errored=0
+
+          names=$(jq -r '.include[].name' <<<"$MATRIX")
+          if [ -z "$names" ]; then
+            echo "No inputs to process"
+            exit 0
+          fi
+
+          for name in $names; do
+            branch="update-flake-${name}"
+            pr=$(gh pr list --repo "$REPO" --head "$branch" --state open \
+              --json number --jq '.[0].number // empty')
+            if [ -z "$pr" ]; then
+              echo "::notice::No open pull request for ${branch}; skipping"
+              continue
+            fi
+            echo "=== Waiting for checks on #${pr} (${branch}) ==="
+
+            verdict=pending
+            while :; do
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::warning::Timed out waiting for checks on #${pr}; leaving it open"
+                verdict=timeout
+                break
+              fi
+              state=$(gh pr view "$pr" --repo "$REPO" --json state --jq .state)
+              if [ "$state" != "OPEN" ]; then
+                echo "::notice::#${pr} is ${state}; nothing to merge"
+                verdict=skipped
+                break
+              fi
+              sha=$(gh pr view "$pr" --repo "$REPO" --json headRefOid --jq .headRefOid)
+              checks=$(gh api "repos/${REPO}/commits/${sha}/check-runs?filter=latest&per_page=100")
+
+              verdict=success
+              for check in $REQUIRED_CHECKS; do
+                check_state=$(state_of "$checks" "$check")
+                echo "    ${check}: ${check_state}"
+                if [ "$check_state" = "missing" ] || [ "$check_state" = "running" ]; then
+                  verdict=pending
+                  break
+                fi
+                if [ "$check_state" = "failed" ]; then
+                  verdict=failed
+                fi
+              done
+
+              if [ "$verdict" = "pending" ]; then
+                sleep "$POLL_SECONDS"
+                continue
+              fi
+              break
+            done
+
+            case "$verdict" in
+              success)
+                echo "Build succeeded for #${pr}; merging"
+                if gh pr merge "$pr" --repo "$REPO" --squash; then
+                  merged=$((merged + 1))
+                else
+                  state=$(gh pr view "$pr" --repo "$REPO" --json state --jq .state)
+                  if [ "$state" != "OPEN" ]; then
+                    echo "::notice::#${pr} is already ${state}"
+                  else
+                    echo "::error::Could not merge #${pr}"
+                    errored=$((errored + 1))
+                  fi
+                fi
+                ;;
+              failed)
+                echo "::warning::Build failed for #${pr}; leaving it open for manual handling"
+                kept_open=$((kept_open + 1))
+                ;;
+              skipped)
+                ;;
+              *)
+                kept_open=$((kept_open + 1))
+                ;;
+            esac
+          done
+
+          echo "::notice::Merged ${merged}, kept open ${kept_open}, merge errors ${errored}"
+          [ "$errored" -eq 0 ]
