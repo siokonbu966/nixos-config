@@ -5,7 +5,8 @@
       autoUpdate = false;
     };
     casks = [
-      "karabiner-elements"
+      # Version-pinned cask from the local tap (see flake/hosts/freesia/homebrew-tap).
+      "siokonbu966/casks/karabiner-elements-16-3"
     ];
   };
 }

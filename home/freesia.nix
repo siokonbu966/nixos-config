@@ -36,6 +36,7 @@
     # gui
     ./programs/plamonic
     ./programs/brew/ghostty
+    ./programs/karabiner-elements
     ./programs/ghostty/config.nix
     ./programs/tailscale-gui
     ./programs/appcleaner
