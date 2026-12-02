@@ -64,8 +64,10 @@
     ./programs/colima
   ];
 
+  # Install OmniWM as an app only; do not start it automatically at login.
   programs.omniwm = {
-   enable = true;
+    enable = true;
+    launchd.enable = false;
   };
 
   home = {
