@@ -40,7 +40,6 @@
     ./programs/tailscale-gui
     ./programs/appcleaner
     ./programs/brew/obs
-    ./programs/vesktop
     ./programs/kopuz
     ./programs/brew/whatcable
     ./programs/firefox
@@ -49,6 +48,7 @@
     ./programs/slack
     ./programs/signal-desktop
     ./programs/zotero
+    ./programs/vscodium
 
     # utils
     ./programs/nh
