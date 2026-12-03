@@ -11,7 +11,7 @@ buildGo127Module {
     domain = "gitea.com";
     owner = "gitea";
     repo = "cli";
-    rev = "v1.1.0";
+    rev = "v2.1.0";
     hash = "sha256-VXGLBbX6Y8Gkli2CLLHv0qeZuReAmJXh2ntGHoFQsU8=";
   };
 
