@@ -52,6 +52,7 @@ nix-darwin.lib.darwinSystem {
           souieba = final.callPackage ../../../pkgs/souieba.nix { };
           rea = final.callPackage ../../../pkgs/rea.nix { };
           plamonic = final.callPackage ../../../pkgs/plamonic.nix { };
+          gitea-cli = final.callPackage ../../../pkgs/gitea-cli.nix { };
           ollama = final.callPackage ../../../pkgs/ollama.nix {
             ollama = inputs.nixpkgs-unstable.legacyPackages.${final.stdenv.hostPlatform.system}.ollama;
           };
