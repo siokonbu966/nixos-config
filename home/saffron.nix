@@ -31,6 +31,7 @@
     ./programs/wl-clipboard
     ./programs/late-sh
     ./programs/rea
+    ./programs/ffmpeg
 
     # gui
     ./programs/fuzzel
