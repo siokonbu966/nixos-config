@@ -115,6 +115,8 @@ jobs:
       - name: Merge pull requests whose build succeeded
         env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
+          APP_ID: ${{ secrets.NIX_UPDATER_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.NIX_UPDATER_APP_PRIVATE_KEY }}
           REPO: ${{ github.repository }}
           MATRIX: ${{ needs.discover.outputs.matrix }}
           REQUIRED_CHECKS: 'build build-darwin'
@@ -122,6 +124,63 @@ jobs:
           POLL_SECONDS: '60'
         run: |
           set -euo pipefail
+
+          api_url="${GITHUB_API_URL:-https://api.github.com}"
+          app_key_file=$(mktemp)
+          chmod 600 "$app_key_file"
+          trap 'rm -f "$app_key_file"' EXIT
+          printf '%s\n' "$APP_PRIVATE_KEY" > "$app_key_file"
+
+          installation_id=""
+          token_expires_at=0
+
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+
+          # Installation tokens expire after one hour, while the polling deadline
+          # below can be longer. Mint a new token from the app credentials when the
+          # current one nears expiry, and export it so later gh calls use it.
+          mint_token() {
+            local now iat exp header payload header_b64 payload_b64 signature jwt response
+            now=$(date +%s)
+            iat=$((now - 60))
+            exp=$((now + 540))
+            header='{"alg":"RS256","typ":"JWT"}'
+            payload=$(jq -cn --argjson iat "$iat" --argjson exp "$exp" --argjson iss "$APP_ID" \
+              '{iat: $iat, exp: $exp, iss: $iss}')
+            header_b64=$(printf '%s' "$header" | b64url)
+            payload_b64=$(printf '%s' "$payload" | b64url)
+            signature=$(printf '%s' "$header_b64.$payload_b64" | openssl dgst -sha256 -sign "$app_key_file" | b64url)
+            jwt="${header_b64}.${payload_b64}.${signature}"
+
+            if [ -z "$installation_id" ]; then
+              if ! response=$(curl -sSf -H "Authorization: Bearer ${jwt}" \
+                -H 'Accept: application/vnd.github+json' \
+                "${api_url}/repos/${REPO}/installation"); then
+                echo "::error::Could not resolve the app installation for ${REPO}"
+                exit 1
+              fi
+              installation_id=$(jq -r .id <<<"$response")
+            fi
+
+            if ! response=$(curl -sSf -X POST -H "Authorization: Bearer ${jwt}" \
+              -H 'Accept: application/vnd.github+json' \
+              "${api_url}/app/installations/${installation_id}/access_tokens"); then
+              echo "::error::Could not mint a GitHub App installation token"
+              exit 1
+            fi
+
+            GH_TOKEN=$(jq -r .token <<<"$response")
+            token_expires_at=$(date -d "$(jq -r .expires_at <<<"$response")" +%s)
+            export GH_TOKEN
+          }
+
+          refresh_token_if_needed() {
+            if [ "$((token_expires_at - $(date +%s)))" -le 300 ]; then
+              mint_token
+            fi
+          }
+
+          mint_token
 
           # Print one of: missing | running | success | failed
           state_of() {
@@ -167,6 +226,7 @@ jobs:
                 verdict=timeout
                 break
               fi
+              refresh_token_if_needed
               state=$(gh pr view "$pr" --repo "$REPO" --json state --jq .state)
               if [ "$state" != "OPEN" ]; then
                 echo "::notice::#${pr} is ${state}; nothing to merge"
@@ -196,6 +256,7 @@ jobs:
               break
             done
 
+            refresh_token_if_needed
             case "$verdict" in
               success)
                 echo "Build succeeded for #${pr}; merging"
