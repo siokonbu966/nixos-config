@@ -12,12 +12,12 @@ buildGo127Module {
     owner = "gitea";
     repo = "cli";
     rev = "v2.1.0";
-    hash = "sha256-VXGLBbX6Y8Gkli2CLLHv0qeZuReAmJXh2ntGHoFQsU8=";
+    hash = "sha256-RWQ+LRgZH0atFF9FkrxBRFncHSa8lL08KpbWuvWzXKQ=";
   };
 
   subPackages = [ "cmd/gt" ];
-  vendorHash = "sha256-PSjD8n0gn/9LskgQWqQPniS/sBbJf6mV04/AZHRa8l4=";
-  ldflags = [ "-X=gitea.dev/cli/internal/version.Version=1.1.0" ];
+  vendorHash = "sha256-HC/vkzbsWDA80R1L43AX+NMt6dHuzTOaCG929RWdwlo=";
+  ldflags = [ "-X=gitea.dev/cli/internal/version.Version=2.1.0" ];
 
   meta = {
     description = "Official command-line client for Gitea";
