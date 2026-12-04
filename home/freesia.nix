@@ -36,11 +36,11 @@
     # gui
     ./programs/plamonic
     ./programs/brew/ghostty
+    ./programs/karabiner-elements
     ./programs/ghostty/config.nix
     ./programs/tailscale-gui
     ./programs/appcleaner
     ./programs/brew/obs
-    ./programs/vesktop
     ./programs/kopuz
     ./programs/brew/whatcable
     ./programs/firefox
@@ -49,6 +49,7 @@
     ./programs/slack
     ./programs/signal-desktop
     ./programs/zotero
+    ./programs/vscodium
 
     # utils
     ./programs/nh
@@ -63,8 +64,10 @@
     ./programs/colima
   ];
 
+  # Install OmniWM as an app only; do not start it automatically at login.
   programs.omniwm = {
-   enable = true;
+    enable = true;
+    launchd.enable = false;
   };
 
   home = {
