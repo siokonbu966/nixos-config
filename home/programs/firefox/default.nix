@@ -82,20 +82,8 @@ in
           "browser.search.separatePrivateDefault.enabled" = true;
           "browser.search.separatePrivateDefault.featureGate" = true;
 
-          # Camera, microphone and screen sharing are intentionally left
-          # at their Firefox defaults (0 = ask, screensharing enabled) so
-          # unlisted sites prompt every time; the origins allowed without
-          # a prompt come from permissions.nix via policies below.
-          #
-          # They are written out explicitly rather than merely removed
-          # from this list: Firefox keeps user prefs in the profile's
-          # prefs.js, so a value set by an earlier revision (block, and
-          # screensharing disabled) would survive forever otherwise. A
-          # disabled screensharing pref rejects getDisplayMedia in
-          # MediaManager before the ScreenShare policy or the XDG portal
-          # are ever consulted.
-          "permissions.default.camera" = 0;
-          "permissions.default.microphone" = 0;
+          "permissions.default.camera" = 2;
+          "permissions.default.microphone" = 2;
           "media.getusermedia.screensharing.enabled" = true;
           "permissions.default.geo" = 2;
           "permissions.default.desktop-notification" = 2;

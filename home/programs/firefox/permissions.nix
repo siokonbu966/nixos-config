@@ -17,19 +17,19 @@ let
     "https://ptb.discord.com"
     "https://fluxer.com"
     "https://app.slack.com"
-    "https://zoom.us"
+    "https://app.zoom.us"
   ];
   micAllowOrigins = [
     "https://ptb.discord.com"
     "https://fluxer.com"
     "https://app.slack.com"
-    "https://zoom.us"
+    "https://app.zoom.us"
   ];
   screenShareAllowOrigins = [
     "https://ptb.discord.com"
     "https://fluxer.com"
     "https://app.slack.com"
-    "https://zoom.us"
+    "https://app.zoom.us"
   ];
 in
 {
