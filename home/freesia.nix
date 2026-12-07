@@ -50,6 +50,7 @@
     ./programs/signal-desktop
     ./programs/zotero
     ./programs/vscodium
+    ./programs/anki
 
     # utils
     ./programs/nh
