@@ -56,6 +56,7 @@
     #./programs/lmstudio
     ./programs/signal-desktop
     ./programs/zotero
+    ./programs/anki
 
     # utils
     ./programs/fontconfig
