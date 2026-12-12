@@ -8,16 +8,16 @@
 }:
 
 let
-  version = "6.9.0";
+  version = "7.1.0";
 
   tarball = fetchurl {
     url = "https://registry.npmjs.org/rea-agents/-/rea-agents-${version}.tgz";
-    hash = "sha256-MiM4oVBeJVdwKhYBLn1Gq9tXKWQdmJOGYnYt+/t5Jio=";
+    hash = "sha256-pd8XwAf9aoUHKjaMm5RPV2mRhZCc3u5pDQuidMvr9Dk=";
   };
 
   lockfile = fetchurl {
     url = "https://raw.githubusercontent.com/morluto/rea/rea-agents-${version}/package-lock.json";
-    hash = "sha256-PLzox45vpKtpYY3PmifqHzRnC8FmTqd3/XmTkB4IoWM=";
+    hash = "sha256-8uPXjrlrKg4wjs3oqMXk/t3CJLy2jAU0NrBxxHXYkVA=";
   };
 in
 buildNpmPackage (finalAttrs: {
@@ -51,7 +51,7 @@ buildNpmPackage (finalAttrs: {
 
   dontNpmBuild = true;
 
-  npmDepsHash = "sha256-6hRmFRsPY6U5O0tpwA3mAUZIic5cO+M/kAs326Q3lNI=";
+  npmDepsHash = "sha256-FczMGxZPiXaOPQAMPdCeA0R0I369yrwZ9biK6209Xl8=";
 
   npmInstallFlags = [ "--omit=dev" ];
 
