@@ -147,7 +147,10 @@ in
           "network.trr.mode" = 5;
         }
         // parfait.settings;
-        inherit (parfait) userChrome userContent;
+        inherit (parfait) userChrome;
+        # Keep the parfait import first: @import rules must precede other rules.
+        userContent =
+          parfait.userContent + "\n" + builtins.readFile ../../../configs/firefox/userContent.css;
       };
       sub = {
         id = 1;
