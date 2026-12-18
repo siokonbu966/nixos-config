@@ -18,6 +18,22 @@
 
   networking.hostName = "saffron";
 
+  # Keep browser and Discord calls from changing the system microphone level.
+  services.pipewire.extraConfig.pipewire-pulse."90-block-mic-auto-volume" = {
+    "pulse.rules" = [
+      {
+        matches = [
+          { "application.process.binary" = "firefox"; }
+          { "application.process.binary" = "chrome"; }
+          { "application.process.binary" = "Discord"; }
+          { "application.process.binary" = "vesktop"; }
+          { "application.process.binary" = "electron"; }
+        ];
+        actions.quirks = [ "block-source-volume" ];
+      }
+    ];
+  };
+
   virtualisation.docker.enable = !isCI;
   programs.wireshark.enable = !isCI;
   programs.wireshark.package = pkgs.wireshark;
