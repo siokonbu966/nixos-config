@@ -1301,11 +1301,11 @@
     "security-audit": {
       "flake": false,
       "locked": {
-        "lastModified": 1797430242,
-        "narHash": "sha256-8Yb/+bbFfbwg5OQdQAMkIwhsqme8i1/58flnPYahq/s=",
+        "lastModified": 1797511839,
+        "narHash": "sha256-Q1M/AmIcco/0g8SUjOsh2ySOx/I0bWPSLvU85pMOVTY=",
         "owner": "cloudflare",
         "repo": "security-audit-skill",
-        "rev": "0f8d276b99c3d6ad50bd37c919d8ee76f92c5ba9",
+        "rev": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
         "type": "github"
       },
       "original": {
