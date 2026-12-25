@@ -617,11 +617,11 @@
         "rust-overlay": "rust-overlay_4"
       },
       "locked": {
-        "lastModified": 1797846990,
-        "narHash": "sha256-I2Q1qjtujRzhFZVI8mUP4/8kEb59GGTRCElMpB2KPYk=",
+        "lastModified": 1797898117,
+        "narHash": "sha256-w50l63M1jEHaOWnHhG4JO55ad37QshtvxthBheQcCzU=",
         "owner": "mpiorowski",
         "repo": "late-sh",
-        "rev": "78af5ae08c6793f1331e4b18b7686af9fba234ad",
+        "rev": "0c424f952578da9c6f63eed75637a5302f1c318c",
         "type": "github"
       },
       "original": {
