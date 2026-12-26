@@ -14,25 +14,24 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "effectcraft";
-  version = "0.24.1";
+  version = "0.27.0";
 
   src = fetchFromGitHub {
     owner = "storytold";
     repo = "effectcraft";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-dtqPop1xmtd/duzJt02QCZj5zrtVtyvUI8hj4TbeSkc=";
+    hash = "sha256-Yo+cOzur0Oj3c4HR2Q0/AeRUqLTNGw5dDLSietAk0EY=";
   };
 
   cargoLock = {
     lockFile = finalAttrs.src + "/Cargo.lock";
     outputHashes = {
-      "craft-docpath-0.1.0" = "sha256-yTMWFdJDxJnbwHbing7TsrbmKRMhrjceMz5RwFJYt5g=";
-      "craft-ecproj-format-0.1.0" = "sha256-aEW6WiEyi9YB/mAVdhRJ/WaPBxaIhH1wkhenPE8KLNE=";
-      "craft-media-0.1.0" = "sha256-JfBkl7/RX3Fn1nCn0bpKsvtFhb8CVfOtkHp/ISuXc00=";
-      "craft-update-0.1.0" = "sha256-BD+uNOEutI9lGz1sWcdOBC4+VgT/7HlwpWGY73ZiGxs=";
-      "ecolor-0.37.0" = "sha256-xzgBk6K1X/MZ8WUlIdy+r/0cf1FDkhJJuwQHZX+WY9U=";
-      "filmcraft-aac-0.12.0" = "sha256-3air4KEDFztlwg+fYO8ziGA6zzQ/LoL77V72+mHF7VE=";
-      "winit-0.30.13" = "sha256-+67bk7cqhM5VHqROL3PeghmhKJvlPIxhU73ay45vaxw=";
+      "cpal-0.18.2" = "sha256-6wR9g/9c1Va9O4nbfGrouAGIxTox9Jgy9pfCdWiJCUw=";
+      "craft-aaf-0.1.0" = "sha256-MS0VYRVQr6z9aalILixw3PB8VkQDTGRMWNosC5W3UNE=";
+      "craft-ai-agents-0.1.0" = "sha256-d/tJzTJVVDsVtBvpILMF3+eEDGTt9BEp71b2bB8cn7Q=";
+      "ecolor-0.37.0" = "sha256-y3k1iY3lNWhnTwvw5uj19VlbIPrah6KV5rqjDcIdMuM=";
+      "filmcraft-bitstream-0.21.1" = "sha256-YpRyqRmxntXrKKI4WMwmdtLGJl/QWL/rdCVLENoc3FI=";
+      "winit-0.30.13" = "sha256-pFyvXTo39vKL6uA5MDnfqq50QzGSycoU5hv3jmmjXh8=";
     };
   };
 

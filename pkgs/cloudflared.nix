@@ -3,7 +3,7 @@
   fetchFromGitHub,
   buildGo127Module,
 }: let
-  version = "2026.11.0";
+  version = "2026.12.2";
 in
   buildGo127Module {
     pname = "cloudflared";
@@ -13,10 +13,10 @@ in
       owner = "cloudflare";
       repo = "cloudflared";
       tag = version;
-      hash = "sha256-x2wEj/HyyROq5hq/MpXYt2PaiDOscHY3xLVSU6Ccjpw=";
+      hash = "sha256-wupswtS0u24O02DHMFqgRUuPObNW1ZG3FKsM4WoE2bA=";
     };
 
-    vendorHash = "sha256-ah+kI+bWIZqsi9U+AJtWME9rfjTr6QpiLQy0RXNlDzc=";
+    vendorHash = "sha256-EL2tO5TddKnezZKDU9xkIeQH0POcsC0rGgu7q5AriDs=";
 
     ldflags = [
       "-s"
