@@ -8,13 +8,13 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "ink";
-  version = "0.15.0";
+  version = "0.17.2";
 
   src = fetchFromGitHub {
     owner = "borghei";
     repo = "ink";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-c2PK7+h4rZDb5eGPMwNwjI7D4tZH/gPCq73xT/8r5xE=";
+    hash = "sha256-A0rdz/YLFhvKul+L6Gc52gKqUrknl+R4ld4ekAA4pw8=";
   };
 
   cargoLock = {
