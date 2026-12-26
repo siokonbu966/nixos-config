@@ -54,7 +54,7 @@ nixpkgs.lib.nixosSystem {
           device = "saffron";
           nixvim-module = nixvim.homeModules.nixvim;
         };
-        users.crocus = {
+        users.${username} = {
           imports = [
             noctalia.homeModules.default
             ../../../home/saffron.nix

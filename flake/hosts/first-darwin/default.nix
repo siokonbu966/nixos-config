@@ -17,7 +17,7 @@ nix-darwin.lib.darwinSystem {
     {
       nix-homebrew = {
         enable = true;
-        user = "crocus";
+        user = username;
         autoMigrate = true;
         taps = {
           "homebrew/homebrew-core" = homebrew-core;
@@ -63,7 +63,7 @@ nix-darwin.lib.darwinSystem {
           nixvim-module = nixvim.homeModules.nixvim;
           device = "freesia";
         };
-        users.crocus = import ../../../home/freesia.nix;
+        users.${username} = import ../../../home/freesia.nix;
       };
       nixpkgs.config.allowUnfree = true;
     }
