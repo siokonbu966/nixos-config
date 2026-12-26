@@ -38,6 +38,7 @@
     ./programs/herdr-app
     ./programs/noctalia
     ./programs/vesktop
+    ./programs/discord
     ./programs/vlc
     ./programs/kopuz
     ./programs/tigervnc
