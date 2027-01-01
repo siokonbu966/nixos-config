@@ -1,0 +1,20 @@
+ingress:
+  - hostname: fuka.siokon.net
+    service: http://127.0.0.1:50321
+
+  - hostname: gitea.siokon.net
+    service: http://localhost:50001
+
+  - hostname: gitea.ns-siokon.f5.si
+    service: http://localhost:50001
+
+  - hostname: penpot.siokon.net
+    service: http://localhost:9002
+
+  - hostname: penpot.ns-siokon.f5.si
+    service: http://localhost:9002
+
+  - hostname: startpage.ns-siokon.f5.si
+    service: http://localhost:8888
+
+  - service: http_status:404

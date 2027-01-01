@@ -1,9 +1,10 @@
 { username, self, inputs, ... }:
 let
+  device = "zephyr";
   inherit (inputs) nix-darwin nix-homebrew homebrew-core homebrew-cask homebrew-bundle home-manager nixvim my-dotfiles sops-nix;
 in
 nix-darwin.lib.darwinSystem {
-  specialArgs = { inherit self inputs username; };
+  specialArgs = { inherit self inputs username device; };
   modules = [
     ./configuration.nix
     home-manager.darwinModules.home-manager
@@ -15,6 +16,7 @@ nix-darwin.lib.darwinSystem {
         (final: prev: {
           # Self-built, pinned ahead of nixpkgs (nixpkgs' cloudflared lags releases).
           cloudflared = final.callPackage ../../../pkgs/cloudflared.nix { };
+          gitea-cli =  final.callPackage ../../../pkgs/gitea-cli.nix { };
         })
       ];
     }
@@ -40,8 +42,7 @@ nix-darwin.lib.darwinSystem {
         useUserPackages = true;
         backupFileExtension = "backup";
         extraSpecialArgs = {
-          inherit inputs my-dotfiles username;
-          device = "zephyr";
+          inherit inputs my-dotfiles username device;
           nixvim-module = nixvim.homeModules.nixvim;
         };
         users.${username} = import ../../../home/zephyr.nix;

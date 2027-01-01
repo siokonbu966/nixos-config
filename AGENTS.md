@@ -42,11 +42,11 @@ nix eval '.#darwinConfigurations.<host>.config.system.build.toplevel.drvPath'
 
 ## Git & Worktree Rules (important)
 
-- **Check task/branch alignment before making changes.** OpenCode's `home/programs/opencode/rules/worktree-policy.md` instructs the agent to verify that the current branch name and purpose match the task, and to ask before editing when they do not. There is no edit-time worktree guard or session/worktree ownership lock.
-- Keep `main`/`master` protected. When the current branch is protected or mismatched, agree on a task-specific branch/worktree with the user before editing, staging, committing, or pushing.
-- Commit messages: **English only** (enforced by `home/programs/opencode/AGENTS.md`). Use Conventional Commits as in history: `feat(opencode): ...`, `fix(sops): ...`, `chore(nix): ...`, `refactor(git): ...`.
+- **Check the current branch, working-tree status, and task before editing.** If the branch is `main`/`master`, mismatched, or unclear, create a task-specific worktree under the main checkout's `.git/wt/` and do the work there. Ask before carrying over any uncommitted changes needed for the task.
+- Use English Conventional Commits for commit messages and PR titles. This repository squash-merges PRs, so the title becomes the commit subject.
+- Codex and OpenCode share the detailed rules in `home/programs/opencode/rules/`.
 - **`git add` every new file before building/evaluating.** Flakes ignore untracked files, so the evaluator won't see them.
-- Flake input updates are automated daily (`.github/workflows/update-flake.yml`, min release age 3 days, auto-merge). Don't hand-edit `flake.lock`.
+- Flake input updates are automated daily (`.github/workflows/update-flake.yml`, min release age 3 days). Pull requests are merged by the workflow's `merge` job only after the `build` and `build-darwin` checks succeed. Don't hand-edit `flake.lock`.
 
 ## Gotchas
 
@@ -55,7 +55,7 @@ nix eval '.#darwinConfigurations.<host>.config.system.build.toplevel.drvPath'
 - Secrets use sops-nix: age keys per host in `.sops.yaml`, encrypted files in `secrets/`. No plaintext secrets in the repo.
 - Home Manager is embedded as a NixOS/darwin module (`useGlobalPkgs = true`). **Never run standalone `home-manager switch`.**
 - Niri config is raw KDL at `configs/niri/config.kdl`; validate with `niri validate -c configs/niri/config.kdl`.
-- CI (`.github/workflows/actions.yml`) builds `.#nixosConfigurations.saffron-ci...toplevel` and `.#darwinConfigurations.freesia...toplevel` — use these as the reference build targets.
+- CI (`.github/workflows/actions.yml`) runs an `eval` job on pushes to `main`, on pull request events, and on manual dispatch; it evaluates `toplevel.drvPath` for `saffron`, `freesia`, and `zephyr`. The `build`/`build-darwin` jobs run only on pushes to `main`, `workflow_dispatch`, `update-flake-*`/`update-custom-packages` PRs, PRs touching `pkgs/` (auto-labeled `ci:build`), or PRs manually labeled `ci:build` — `build` and `build-darwin` build `saffron-ci` and `freesia-ci` respectively and are the reference build targets (their names are also matched by `update-flake.yml`'s `REQUIRED_CHECKS`).
 
 ## Home Manager package modules
 

@@ -167,8 +167,14 @@ in
           hotkey-overlay.title = "Open a Terminal: ghostty";
         };
         "Mod+Space" = {
-          action = spawn "fuzzel";
-          hotkey-overlay.title = "Run an Application: fuzzel";
+          action = spawn "vicinae" "toggle";
+          repeat = false;
+          hotkey-overlay.title = "Toggle Vicinae";
+        };
+        "Mod+Shift+Space" = {
+          action = spawn "vicinae" "open" "--query" "Discord (cro)";
+          repeat = false;
+          hotkey-overlay.title = "Post to Discord";
         };
         "Super+Alt+L" = {
           action = spawn "swaylock";

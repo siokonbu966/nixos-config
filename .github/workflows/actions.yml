@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `labeled` is included so that manually adding the `ci:build` label
+    # starts a run whose build jobs see the label in the event payload.
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 permissions:
@@ -14,9 +17,169 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # Evaluate the saffron, freesia, and zephyr system configurations.
+  eval-hosts:
+    name: eval (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: NixOS
+            runner: ubuntu-latest
+            cache-hosts: saffron
+            hosts: nixosConfigurations.saffron
+          - platform: Darwin
+            # Kopuz realizes a Darwin source derivation during evaluation.
+            runner: macos-15
+            cache-hosts: freesia zephyr
+            hosts: darwinConfigurations.freesia darwinConfigurations.zephyr
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+            /usr/lib/jvm /usr/local/share/chromium
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - uses: ./.github/actions/setup-nix
+        with:
+          cache-hosts: ${{ matrix.cache-hosts }}
+
+      # Only eval on main writes a snapshot. Start each new lock from scratch
+      # so old tarballs do not accumulate across daily input updates.
+      - name: Cache locked flake inputs
+        if: github.event_name == 'push'
+        uses: actions/cache@v5
+        with:
+          path: &input-paths |
+            ${{ runner.temp }}/nix-inputs/tarball-cache*
+            ${{ runner.temp }}/nix-inputs/fetcher-cache-v*.sqlite*
+          key: &input-key nix-inputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}
+
+      - name: Restore flake inputs
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@v5
+        with: &restore-inputs
+          path: *input-paths
+          key: *input-key
+          restore-keys: nix-inputs-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Evaluate host configurations
+        env:
+          NIX_CACHE_HOME: ${{ runner.temp }}/nix-inputs
+          HOST_CONFIGURATIONS: ${{ matrix.hosts }}
+        run: |
+          set -uo pipefail
+          read -r -a hosts <<< "$HOST_CONFIGURATIONS"
+          failed=()
+
+          eval_host() {
+            local attr=$1
+            echo "::group::${attr}"
+            if nix eval --raw -L ".#${attr}.config.system.build.toplevel.drvPath" >/dev/null; then
+              echo "OK ${attr}"
+            else
+              echo "FAIL ${attr}"
+              failed+=("${attr}")
+            fi
+            echo "::endgroup::"
+          }
+
+          for host in "${hosts[@]}"; do eval_host "$host"; done
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::eval failed: ${failed[*]}"
+            exit 1
+          fi
+          echo "all selected hosts evaluated"
+
+  eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    needs: eval-hosts
+    if: ${{ !cancelled() }}
+    steps:
+      - name: Check evaluation results
+        env:
+          EVAL_RESULT: ${{ needs.eval-hosts.result }}
+        run: test "$EVAL_RESULT" = success
+
+  # Detects whether a PR touches pkgs/ (where eval cannot catch build
+  # breakage) and applies the `ci:build` label so the build jobs below run.
+  # The label is informational for humans: a GITHUB_TOKEN-applied label does
+  # not re-trigger workflows, so the build decision also reads this job's
+  # `pkgs` output directly.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      pkgs: ${{ steps.filter.outputs.pkgs }}
+
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - name: Detect pkgs/ changes
+        id: filter
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" -- pkgs/ | grep -q .; then
+            echo "pkgs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pkgs=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Label PR touching pkgs/
+        if: github.event_name == 'pull_request' && steps.filter.outputs.pkgs == 'true'
+        # Fork PRs get a read-only token and cannot be labeled; the build
+        # decision still works because it reads the `pkgs` output above.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh label create ci:build --repo "$GITHUB_REPOSITORY" \
+            --color 1d76db --description "Run build checks for this PR" --force
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label ci:build
+
+  # Builds are the expensive checks, so they only run where they add value:
+  # pushes to main (which populate cachix), the automated update PRs (whose
+  # auto-merge gate in update-flake.yml waits for these exact check names),
+  # PRs touching pkgs/, PRs a human labeled `ci:build`, and manual dispatch.
+  # Regular PRs are covered by the eval job above.
+  build:
+    needs: changes
+    # !cancelled() removes the implicit success() so a `changes` failure
+    # cannot skip these builds: skipped builds count as success in
+    # update-flake.yml's merge gate, which would merge update PRs without
+    # ever building them.
+    if: >-
+      ${{ !cancelled() && (
+        github.event_name == 'push' ||
+        github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && (
+          startsWith(github.head_ref, 'update-flake-') ||
+          github.head_ref == 'update-custom-packages' ||
+          contains(github.event.pull_request.labels.*.name, 'ci:build') ||
+          needs.changes.outputs.pkgs == 'true'
+        ))
+      ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
 
     steps:
       - uses: actions/checkout@v5
@@ -29,23 +192,54 @@ jobs:
           sudo docker image prune --all --force || true
           df -h /
 
-      - uses: cachix/install-nix-action@v31
+      - uses: ./.github/actions/setup-nix
         with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-          extra_nix_config: |
-            experimental-features = nix-command flakes
+          cache-hosts: saffron
 
-      - uses: cachix/cachix-action@v17
+      - uses: actions/cache/restore@v5
+        with: *restore-inputs
+
+      # The default public cache is already in nix.conf. PRs only need
+      # Cachix itself when the repository specifies a different cache.
+      - &cachix
+        uses: cachix/cachix-action@v17
+        if: github.event_name != 'pull_request' || (vars.CACHIX_CACHE != '' && vars.CACHIX_CACHE != 'siokonbu966')
         with:
           name: ${{ vars.CACHIX_CACHE || 'siokonbu966' }}
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN || '' }}
+          authToken: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
+          skipAddingSubstituter: ${{ !vars.CACHIX_CACHE || vars.CACHIX_CACHE == 'siokonbu966' }}
           skipPush: ${{ github.event_name == 'pull_request' }}
 
-      - run: nix build --no-link --print-build-logs '.#nixosConfigurations.saffron-ci.config.system.build.toplevel'
+      - env:
+          NIX_CACHE_HOME: ${{ runner.temp }}/nix-inputs
+        run: nix build --no-link --print-build-logs '.#nixosConfigurations.saffron-ci.config.system.build.toplevel'
+
+      # The CI profile omits secure boot. Build just the unsigned tool and
+      # stub used on the desktop, without invoking any boot or signing steps.
+      - name: Cache saffron's Lanzaboote package
+        if: github.event_name == 'push'
+        env:
+          NIX_CACHE_HOME: ${{ runner.temp }}/nix-inputs
+        run: nix build --no-link --print-build-logs '.#nixosConfigurations.saffron.config.boot.lanzaboote.package'
 
   build-darwin:
+    needs: changes
+    # Same !cancelled() as `build`: a `changes` failure must not skip this
+    # job, or the update-flake.yml merge gate would see `skipped` (treated
+    # as success) and merge without a darwin build.
+    if: >-
+      ${{ !cancelled() && (
+        github.event_name == 'push' ||
+        github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && (
+          startsWith(github.head_ref, 'update-flake-') ||
+          github.head_ref == 'update-custom-packages' ||
+          contains(github.event.pull_request.labels.*.name, 'ci:build') ||
+          needs.changes.outputs.pkgs == 'true'
+        ))
+      ) }}
     runs-on: macos-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
 
     steps:
       - uses: actions/checkout@v5
@@ -54,19 +248,25 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
             /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
-            /usr/local/share/chromium
+            /usr/lib/jvm /usr/local/share/chromium
           df -h /
 
-      - uses: cachix/install-nix-action@v31
+      - uses: ./.github/actions/setup-nix
         with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-          extra_nix_config: |
-            experimental-features = nix-command flakes
+          cache-hosts: freesia zephyr
 
-      - uses: cachix/cachix-action@v17
-        with:
-          name: ${{ vars.CACHIX_CACHE || 'siokonbu966' }}
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN || '' }}
-          skipPush: ${{ github.event_name == 'pull_request' }}
+      - uses: actions/cache/restore@v5
+        with: *restore-inputs
 
-      - run: nix build --fallback --no-link --print-build-logs '.#darwinConfigurations.freesia-ci.config.system.build.toplevel'
+      - *cachix
+
+      - env:
+          NIX_CACHE_HOME: ${{ runner.temp }}/nix-inputs
+        run: nix build --fallback --no-link --print-build-logs '.#darwinConfigurations.freesia-ci.config.system.build.toplevel'
+
+      # Only the custom binary is needed from the server configuration.
+      - name: Cache zephyr's cloudflared package
+        if: github.event_name == 'push'
+        env:
+          NIX_CACHE_HOME: ${{ runner.temp }}/nix-inputs
+        run: nix build --fallback --no-link --print-build-logs '.#darwinConfigurations.zephyr.pkgs.cloudflared'

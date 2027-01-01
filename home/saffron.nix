@@ -2,8 +2,8 @@
 {
   imports = [
     # cli
+    ./programs/proton-pass-cli
     ./programs/git
-    ./programs/fastfetch
     ./programs/nixvim
     ./programs/nh
     ./programs/tree
@@ -14,32 +14,29 @@
     ./programs/ripgrep
     ./programs/ollama
     ./programs/opencode
-    #./programs/hermes-agent
     ./programs/direnv
-    ./programs/tmux
     ./programs/zsh
     ./programs/atuin
-    #./programs/nushell
     ./programs/herdr
+    ./programs/pentect
     ./programs/yazi
     ./programs/gh
     ./programs/emacs
     ./programs/bat
-    ./programs/ink
     ./programs/leaf
     ./programs/nb
     ./programs/wl-clipboard
-    ./programs/late-sh
     ./programs/rea
+    ./programs/codex
 
     # gui
+    ./programs/proton-pass
     ./programs/fuzzel
+    ./programs/vicinae
     ./programs/obs
     ./programs/ghostty
     ./programs/herdr-app
-    ./programs/alacritty
     ./programs/noctalia
-    #./programs/kitty
     ./programs/vesktop
     ./programs/discord
     ./programs/vlc
@@ -53,17 +50,15 @@
     ./programs/prismlauncher
     ./programs/gimp
     ./programs/nautilus # GNOME file manager
-    #./programs/lmstudio
     ./programs/signal-desktop
     ./programs/zotero
+    ./programs/anki
 
     # utils
     ./programs/fontconfig
     ./programs/gtk
-    ./programs/mako
     ./programs/udisk
     ./programs/dotfiles
-    ./programs/slurp
     ./programs/nil # nix language server
     ./programs/gnumake
     ./programs/usbutils
@@ -72,15 +67,11 @@
     ./programs/wayvr
     ./programs/w3m
     ./programs/chawan
-    ./programs/souieba
 
     # wm
-    ./programs/waybar
     ./programs/swayidle
     ./programs/swaylock
     ./programs/niri
-    ./programs/swaybg
-    ./programs/swayr
 
     # containers
     ./programs/docker
@@ -90,7 +81,6 @@
     ./programs/wireplumber
     ./programs/wireplumber/dell-display.nix
     ./programs/playerctl
-    ./programs/grim
     ./programs/xremap
     ./programs/brightnessctl
     ./programs/ddcutil
@@ -99,7 +89,6 @@
     # tools
     ./tools/cursor
     ./tools/default-app
-    ./tools/variables
   ]
   ++ lib.optionals (!isCI) [
     ./programs/cisco-packet-tracer
@@ -109,7 +98,6 @@
     username = username;
     homeDirectory = "/home/${username}";
     stateVersion = "25.05";
-    #packages = [ pkgs.buzz-desktop ];
   };
   programs.home-manager.enable = true;
 }

@@ -3,7 +3,6 @@
   imports = [
     # common
     ./programs/nixvim
-    ./programs/fastfetch
     ./programs/tree
     ./programs/btop
     ./programs/ghq
@@ -17,18 +16,19 @@
     # cli
     ./programs/git
     ./programs/opencode
-    #./programs/hermes-agent
+    ./programs/codex
     ./programs/direnv
     ./programs/tmux
     ./programs/zsh
-    ./programs/nushell
     ./programs/herdr
     ./programs/yazi
     ./programs/gh
     ./programs/emacs
+
     # utils
     ./programs/nh
     ./programs/dotfiles
+    ./programs/pentect
 
     # zephyr-specific
     ./programs/cloudflared

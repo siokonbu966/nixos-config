@@ -46,6 +46,7 @@ nixpkgs.lib.nixosSystem {
           wireplumber = inputs.nixpkgs-unstable.legacyPackages.${final.stdenv.hostPlatform.system}.wireplumber;
           herdr-app = final.callPackage ../../../pkgs/herdr-app.nix { };
           herdr-core = final.callPackage ../../../pkgs/herdr-core.nix { };
+          gitea-cli = final.callPackage ../../../pkgs/gitea-cli.nix { };
         })
       ];
     }

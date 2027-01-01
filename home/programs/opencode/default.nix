@@ -11,27 +11,7 @@ let
           ];
       });
 
-  all_deniedPaths = [
-    "~/.ssh/**"
-    "~/.config/gh/**"
-    "~/.config/sops/**"
-    "~/.aws/**"
-    "~/.azure/**"
-    "~/.config/gcloud/**"
-    "~/.config/gh/hosts.yml"
-    "~/.git-credentials"
-    "~/.netrc"
-    ".env"
-    ".env.*"
-    "**/secrets/**"
-    "**/*.pem"
-    "**/*.key"
-    "**/*.p12"
-    "**/*.pfx"
-    "**/credentials*"
-    "**/*secret*"
-    "**/*token*"
-  ];
+  all_deniedPaths = import ../agent-denied-paths.nix;
 
   deniedPermissions = builtins.listToAttrs (
     map (path: {
@@ -48,6 +28,10 @@ let
     mkdir -p $out/web-animation-css-animations
     cp -r ${inputs.css-animations}/dist/plugins/web-animation-css-animations/skills/web-animation-css-animations/. $out/web-animation-css-animations/
   '';
+  accessibilitySkill = pkgs.runCommand "accessibility-skill" { } ''
+    mkdir -p $out
+    cp -r ${inputs.web-quality-skills}/skills/accessibility $out/
+  '';
   anthropicSkills = pkgs.runCommand "anthropic-skills" { } ''
     mkdir -p $out
     cp -r ${inputs.anthropic-skills}/skills/frontend-design $out/
@@ -61,6 +45,8 @@ in
 
   xdg.configFile."opencode/rules/commit-convention.md".source =
     ./rules/commit-convention.md;
+  xdg.configFile."opencode/rules/worktree-policy.md".source =
+    ./rules/worktree-policy.md;
   xdg.configFile."opencode/AGENT.md".source = ./rules/agent.md;
 
   xdg.configFile."opencode/command/log.md".source = ./command/log.md;
@@ -114,6 +100,7 @@ in
         "${./skills}"
         "${cssBestPracticesSkill}"
         "${cssAnimationsSkill}"
+        "${accessibilitySkill}"
         "${anthropicSkills}"
       ] ++ pkgs.lib.optionals (pkgs ? rea) [
         "${pkgs.rea}/lib/node_modules/rea-agents/skills"
