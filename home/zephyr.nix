@@ -31,6 +31,9 @@
     ./programs/dotfiles
     ./programs/pentect
 
+    # gui
+    ./programs/chatgpt
+
     # zephyr-specific
     ./programs/cloudflared
 
