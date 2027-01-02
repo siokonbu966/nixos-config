@@ -3,8 +3,8 @@
   ollama,
 }:
 let
-  version = "0.40.16";
-  llamaCppVersion = "b12177";
+  version = "0.40.26";
+  llamaCppVersion = "b13665";
 in
 ollama.overrideAttrs (oldAttrs: {
   inherit version;
@@ -13,10 +13,10 @@ ollama.overrideAttrs (oldAttrs: {
     owner = "ollama";
     repo = "ollama";
     tag = "v${version}";
-    hash = "sha256-ita7MMcdRVBVNmOXnopJX31hnCaPHOx9079YGci5v18=";
+    hash = "sha256-U00MvCO7sHbWi5V2oaHwRmPgMTBoW35XYhaLeMNduog=";
   };
 
-  vendorHash = "sha256-1mzJrZUHH2ouP6I+LVojHbft7No5AumqKZVq0I/Ubsg=";
+  vendorHash = "sha256-Le4a+EH3Uf7eUMUeeogfnrx/QxBFbMNTmVb7wcY0xWQ=";
 
   passthru = oldAttrs.passthru // {
     inherit llamaCppVersion;
@@ -24,7 +24,7 @@ ollama.overrideAttrs (oldAttrs: {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = llamaCppVersion;
-      hash = "sha256-/bZRn+Zy4bqdJUWDX3a4+HClrsST60uXiNJT26mTgI0=";
+      hash = "sha256-Sk2P6lTXqy+fKyFFCrHHA1FAWRqqLQ6npXsgsohopm4=";
     };
   };
 })
